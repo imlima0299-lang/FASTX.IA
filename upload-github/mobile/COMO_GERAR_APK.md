@@ -36,6 +36,20 @@ O workflow instala Node e Java, roda `npm run build`, sincroniza o Capacitor e g
 3. Extraia o ZIP: o arquivo `app-debug.apk` está em `mobile/android/app/build/outputs/apk/debug/`.
 4. Envie esse APK para o celular e instale (precisa habilitar "Instalar apps desconhecidas").
 
+## Atenção: se você subiu pela pasta `upload-github`
+
+Se arrastou a pasta **`upload-github`** inteira, o código ficou em `upload-github/mobile` e o workflow **não aparece** na aba Actions — o GitHub só lê `.github/workflows/` na raiz do repositório.
+
+Nesse caso, na raiz do repo clique em **Add file → Create new file**, digite exatamente:
+
+```
+.github/workflows/build-apk.yml
+```
+
+Abra o arquivo local `C:\Users\nome\Documents\Fastx.IA\.github\workflows\build-apk.yml`, copie o conteúdo, cole no site e faça o commit. O workflow atualizado encontra o mobile tanto em `mobile/` quanto em `upload-github/mobile/`.
+
+Depois de commitar, vá em **Actions** → **Build APK (Fastx.IA Mobile)** → **Run workflow**. Se aparecer um aviso pedindo para habilitar os workflows, clique em **I understand my workflows, go ahead and enable them**.
+
 ## Observações
 
 - É um APK **debug**, instalável sem chave de assinatura.

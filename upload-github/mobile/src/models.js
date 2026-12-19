@@ -84,4 +84,4 @@ export function isOpenRouterModel(modelId) {
   return typeof modelId === 'string' && modelId.startsWith('openrouter/');
 }
 
-export const DEFAULT_MODEL_ID = 'openrouter/nvidia/nemotron-3.5-super-vl:free';
+export const DEFAULT_MODEL_ID = 'openrouter/openrouter/free';

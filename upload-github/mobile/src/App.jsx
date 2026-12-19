@@ -101,6 +101,7 @@ export default function App() {
 
   const active = sessions.find((s) => s.id === activeId) || sessions[0];
   const messages = active?.messages || [];
+  const isLanding = messages.length <= 1 && messages[0]?.id === 'hi';
 
   function notify(text) {
     setToast(text);
@@ -168,7 +169,7 @@ export default function App() {
     const endpoint = config.provider === 'openrouter'
       ? 'https://openrouter.ai/api/v1/chat/completions'
       : 'https://opencode.ai/inference/openai/v1/chat/completions';
-    const model = config.model;
+    const model = config.model.startsWith('openrouter/') ? config.model.slice('openrouter/'.length) : config.model;
     const userMsg = { id: uid(), role: 'user', content: text || '📷 Foto', image: pendingImage || undefined };
     const assistantId = uid();
     updateMessages(active.id, (s) => ({ ...s, title: s.messages.length <= 1 ? (text || 'Foto').slice(0, 36) : s.title, messages: [...s.messages, userMsg, { id: assistantId, role: 'assistant', content: '' }] }));
@@ -333,7 +334,8 @@ export default function App() {
             ))}
             <div ref={endRef} />
           </div>
-          <div className="composer">
+          <div className={`composer ${isLanding ? 'landing' : ''}`}>
+            {isLanding && <div className="wordmark">FASTX</div>}
             {pendingImage && (
               <div className="photo-preview">
                 <img src={pendingImage} alt="Foto para enviar" />
