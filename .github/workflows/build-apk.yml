@@ -1,0 +1,67 @@
+name: Build APK (Fastx.IA Mobile)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'mobile/**'
+      - 'upload-github/**'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detectar pasta do mobile
+        run: |
+          if [ -d "mobile" ]; then
+            echo "MOBILE_DIR=mobile" >> $GITHUB_ENV
+          elif [ -d "upload-github/mobile" ]; then
+            echo "MOBILE_DIR=upload-github/mobile" >> $GITHUB_ENV
+          else
+            echo "ERRO: pasta mobile nao encontrada" >&2
+            exit 1
+          fi
+          echo "Pasta: $MOBILE_DIR"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        working-directory: ${{ env.MOBILE_DIR }}
+        run: npm install
+
+      - name: Build web assets
+        working-directory: ${{ env.MOBILE_DIR }}
+        run: npm run build
+
+      - name: Sync Capacitor
+        working-directory: ${{ env.MOBILE_DIR }}
+        run: npx cap sync android
+
+      - name: Grant Gradle permission
+        working-directory: ${{ env.MOBILE_DIR }}/android
+        run: chmod +x ./gradlew
+
+      - name: Build debug APK
+        working-directory: ${{ env.MOBILE_DIR }}/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fastx.IA-APK
+          path: ${{ env.MOBILE_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
