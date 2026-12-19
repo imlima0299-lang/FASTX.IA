@@ -1,0 +1,8 @@
+{
+	"appId": "com.fastx.ia.mobile",
+	"appName": "Fastx.IA",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	}
+}
