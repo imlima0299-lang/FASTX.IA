@@ -130,7 +130,7 @@ export default function App() {
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, busy]);
 
   function addSession() {
-    const s = { id: uid(), title: 'Novo chat', messages: [{ id: uid(), role: 'assistant', content: 'Nova conversa. Como posso ajudar?' }] };
+    const s = { id: uid(), title: 'Novo chat', messages: [{ id: 'hi', role: 'assistant', content: 'Nova conversa. Como posso ajudar?' }] };
     setSessions((prev) => [s, ...prev]);
     setActiveId(s.id);
     setDrawer(false);
@@ -180,7 +180,12 @@ export default function App() {
     setAbortRef(() => controller);
     const history = [
       { role: 'system', content: systemPrompt() },
-      ...messages.filter((m) => m.id !== 'hi' && m.content).map((m) => ({ role: m.role, content: String(m.content) })),
+      ...messages.filter((m) => m.id !== 'hi' && m.content).map((m) => ({
+        role: m.role,
+        content: m.image
+          ? [{ type: 'text', text: String(m.content || 'Analise esta imagem.') }, { type: 'image_url', image_url: { url: m.image } }]
+          : String(m.content)
+      })),
       { role: 'user', content: pendingImage
         ? [{ type: 'text', text: text || 'Analise esta foto.' }, { type: 'image_url', image_url: { url: pendingImage } }]
         : text }
@@ -260,6 +265,22 @@ export default function App() {
     } catch (e) { notify(`Erro: ${e?.message || e}`); }
   }
 
+  function compressImage(dataUrl) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale) || 1;
+        c.height = Math.round(img.height * scale) || 1;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
   async function takePhoto() {
     try {
       const photo = await Camera.getPhoto({
@@ -269,7 +290,7 @@ export default function App() {
         source: CameraSource.Camera
       });
       if (photo?.dataUrl) {
-        setPendingImage(photo.dataUrl);
+        setPendingImage(await compressImage(photo.dataUrl));
         notify('Foto pronta para enviar.');
       }
     } catch (e) {
@@ -285,7 +306,7 @@ export default function App() {
       const f = input.files?.[0];
       if (!f) return;
       const raw = await new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.readAsDataURL(f); });
-      setPendingImage(raw);
+      setPendingImage(await compressImage(raw));
       notify('Imagem pronta para enviar.');
     };
     input.click();
@@ -325,17 +346,20 @@ export default function App() {
 
       {tab === 'chat' && (
         <main className="chat">
-          <div className="timeline">
-            {messages.map((m) => (
-              <div className={`msg ${m.role}`} key={m.id}>
-                <div className="avatar">{m.role === 'user' ? 'U' : 'F'}</div>
-                <div className="bubble">{m.image && <img className="msg-photo" src={m.image} alt="Foto enviada" />}{m.content ? <Markdown text={m.content} /> : <span className="typing">...</span>}</div>
+          {isLanding
+            ? <div className="wordmark">FASTX</div>
+            : (
+              <div className="timeline">
+                {messages.map((m) => (
+                  <div className={`msg ${m.role}`} key={m.id}>
+                    <div className="avatar">{m.role === 'user' ? 'U' : 'F'}</div>
+                    <div className="bubble">{m.image && <img className="msg-photo" src={m.image} alt="Foto enviada" />}{m.content ? <Markdown text={m.content} /> : <span className="typing">...</span>}</div>
+                  </div>
+                ))}
+                <div ref={endRef} />
               </div>
-            ))}
-            <div ref={endRef} />
-          </div>
-          <div className={`composer ${isLanding ? 'landing' : ''}`}>
-            {isLanding && <div className="wordmark">FASTX</div>}
+            )}
+          <div className="composer">
             {pendingImage && (
               <div className="photo-preview">
                 <img src={pendingImage} alt="Foto para enviar" />

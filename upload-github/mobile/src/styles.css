@@ -55,11 +55,11 @@ a{color:var(--accent)}
 
 /* padrão OpenCode no mobile */
 .avatar{display:none}
-.msg,.msg.user{max-width:100%;align-self:stretch;flex-direction:row;margin:0}
-.bubble,.msg.user .bubble{background:none;border:0;padding:0;border-radius:0;color:var(--text);font-size:14px}
-.msg.user .bubble{color:var(--muted)}
+.msg,.msg.user{max-width:100%;margin:0}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.bubble{background:none;border:0;padding:0;border-radius:0;color:var(--text);font-size:14px}
+.msg.user .bubble{background:var(--accent);color:var(--bg);border:1px solid var(--accent);border-radius:14px 14px 4px 14px;padding:10px 12px;font-weight:500}
 .timeline{padding:18px 16px 10px;gap:16px}
-.composer.landing{justify-content:center;padding-bottom:calc(env(safe-area-inset-bottom) + 40px)}
-.wordmark{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:clamp(48px,16vw,90px);font-weight:900;letter-spacing:-.05em;text-align:center;color:transparent;background:linear-gradient(100deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,.28) 35%,rgba(255,255,255,.7) 50%,rgba(255,255,255,.28) 65%,rgba(255,255,255,.08) 100%);background-size:200% 100%;background-position:200% 0;-webkit-background-clip:text;background-clip:text;animation:ocWordmarkShine 6s linear infinite;margin-bottom:16px;user-select:none}
+.wordmark{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:clamp(48px,16vw,90px);font-weight:900;letter-spacing:-.05em;text-align:center;color:transparent;background:linear-gradient(100deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,.28) 35%,rgba(255,255,255,.7) 50%,rgba(255,255,255,.28) 65%,rgba(255,255,255,.08) 100%);background-size:200% 100%;background-position:200% 0;-webkit-background-clip:text;background-clip:text;animation:ocWordmarkShine 6s linear infinite;user-select:none}
 :root[data-theme=light] .wordmark{background:linear-gradient(100deg,rgba(0,0,0,.08) 0%,rgba(0,0,0,.28) 35%,rgba(0,0,0,.7) 50%,rgba(0,0,0,.28) 65%,rgba(0,0,0,.08) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text}
 @keyframes ocWordmarkShine{from{background-position:200% 0}to{background-position:-200% 0}}
