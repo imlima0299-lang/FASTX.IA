@@ -88,19 +88,20 @@ export default function App() {
   const [skills, setSkills] = useState(initial.skills);
   const [tab, setTab] = useState('chat');
   const [input, setInput] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busySessions, setBusySessions] = useState(() => new Set());
   const [drawer, setDrawer] = useState(false);
   const [skillModal, setSkillModal] = useState(false);
   const [skillUrl, setSkillUrl] = useState('');
   const [skillQuery, setSkillQuery] = useState('');
   const [toast, setToast] = useState('');
   const [pendingImage, setPendingImage] = useState('');
-  const [abortRef, setAbortRef] = useState(null);
+  const abortRefs = useRef({});
   const endRef = useRef(null);
   const inputRef = useRef(null);
 
   const active = sessions.find((s) => s.id === activeId) || sessions[0];
   const messages = active?.messages || [];
+  const busy = active ? busySessions.has(active.id) : false;
   const isLanding = messages.length <= 1 && messages[0]?.id === 'hi';
 
   function notify(text) {
@@ -162,8 +163,9 @@ export default function App() {
   }
 
   async function sendMessage() {
+    const session = active;
     const text = input.trim();
-    if ((!text && !pendingImage) || busy || !active) return;
+    if (!session || (!text && !pendingImage) || busySessions.has(session.id)) return;
     const apiKey = config.provider === 'openrouter' ? config.openrouterApiKey : config.cloudApiKey;
     if (!apiKey) { notify('Configure sua API key em Configurações.'); setTab('settings'); return; }
     const endpoint = config.provider === 'openrouter'
@@ -172,15 +174,15 @@ export default function App() {
     const model = config.model.startsWith('openrouter/') ? config.model.slice('openrouter/'.length) : config.model;
     const userMsg = { id: uid(), role: 'user', content: text || '📷 Foto', image: pendingImage || undefined };
     const assistantId = uid();
-    updateMessages(active.id, (s) => ({ ...s, title: s.messages.length <= 1 ? (text || 'Foto').slice(0, 36) : s.title, messages: [...s.messages, userMsg, { id: assistantId, role: 'assistant', content: '' }] }));
+    updateMessages(session.id, (s) => ({ ...s, title: s.messages.length <= 1 ? (text || 'Foto').slice(0, 36) : s.title, messages: [...s.messages, userMsg, { id: assistantId, role: 'assistant', content: '' }] }));
     setInput('');
     setPendingImage('');
-    setBusy(true);
+    setBusySessions((prev) => new Set(prev).add(session.id));
     const controller = new AbortController();
-    setAbortRef(() => controller);
+    abortRefs.current[session.id] = controller;
     const history = [
       { role: 'system', content: systemPrompt() },
-      ...messages.filter((m) => m.id !== 'hi' && m.content).map((m) => ({
+      ...(session.messages || []).filter((m) => m.id !== 'hi' && m.content).map((m) => ({
         role: m.role,
         content: m.image
           ? [{ type: 'text', text: String(m.content || 'Analise esta imagem.') }, { type: 'image_url', image_url: { url: m.image } }]
@@ -224,20 +226,20 @@ export default function App() {
             const delta = j?.choices?.[0]?.delta?.content || j?.choices?.[0]?.message?.content || '';
             if (delta) {
               full += delta;
-              updateMessages(active.id, (s) => ({ ...s, messages: s.messages.map((m) => (m.id === assistantId ? { ...m, content: full } : m)) }));
+              updateMessages(session.id, (s) => ({ ...s, messages: s.messages.map((m) => (m.id === assistantId ? { ...m, content: full } : m)) }));
             }
           } catch (_) {}
         }
       }
-      if (!full) updateMessages(active.id, (s) => ({ ...s, messages: s.messages.map((m) => (m.id === assistantId ? { ...m, content: '(Sem resposta do modelo.)' } : m)) }));
+      if (!full) updateMessages(session.id, (s) => ({ ...s, messages: s.messages.map((m) => (m.id === assistantId ? { ...m, content: '(Sem resposta do modelo.)' } : m)) }));
       if (config.completionSound) playDoneSound();
     } catch (e) {
       if (e?.name !== 'AbortError') {
-        updateMessages(active.id, (s) => ({ ...s, messages: s.messages.map((m) => (m.id === assistantId ? { ...m, content: `⚠️ ${e?.message || e}` } : m)) }));
+        updateMessages(session.id, (s) => ({ ...s, messages: s.messages.map((m) => (m.id === assistantId ? { ...m, content: `⚠️ ${e?.message || e}` } : m)) }));
       }
     } finally {
-      setBusy(false);
-      setAbortRef(null);
+      setBusySessions((prev) => { const next = new Set(prev); next.delete(session.id); return next; });
+      delete abortRefs.current[session.id];
     }
   }
 
@@ -371,7 +373,7 @@ export default function App() {
               <button className="ghost" title="Anexar imagem" onClick={pickImageFile}>📎</button>
               <button className="ghost" title="Tirar foto com a câmera" onClick={takePhoto}>📷 Foto</button>
               <button className="ghost" onClick={addSession}>+ Nova</button>
-              {busy && <button className="ghost stop" onClick={() => abortRef?.abort()}>Parar</button>}
+              {busy && <button className="ghost stop" onClick={() => abortRefs.current[active.id]?.abort()}>Parar</button>}
               <button className="send" onClick={sendMessage} disabled={(!input.trim() && !pendingImage) || busy}>Enviar</button>
             </div>
           </div>
